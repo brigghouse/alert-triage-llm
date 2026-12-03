@@ -19,6 +19,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import injection
 from .knowledge import Technique, alert_text, retrieve
 from .models import SEVERITY_ORDER, Alert, TriageResult
 
@@ -206,13 +207,17 @@ def triage(alert: Alert, kb: dict[str, Technique], ctx: Context | None = None) -
     benign = benign_reasons(alert, tech, ctx)
     bad = escalators(alert)
     notes = []
-    flagged: list[str] = []  # prompt-injection scan, added with triage/injection.py
+    flagged = injection.scan(alert.raw)
+    if flagged:
+        # Legitimate software does not write instructions to an AI into its logs; an attacker who knows
+        # the pipeline does. The alert is treated as more suspicious, never less.
+        bad.append("alert text contains instructions aimed at the triage model")
 
     severity = tech.base_severity if tech else "medium"
     if bad:
         severity = _bump(severity, 1)
 
-    if benign and not bad and not flagged:
+    if benign and not bad:
         verdict, confidence = "benign", 0.8
         severity = _bump(severity, -2)
     elif tech and (bad or SEVERITY_ORDER[tech.base_severity] >= 2):

@@ -14,7 +14,7 @@ from functools import partial
 from pathlib import Path
 
 from . import knowledge, llm, offline
-from .evaluate import evaluate, load_set
+from .evaluate import Outcome, evaluate, load_set
 from .normalize import normalize
 
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -26,7 +26,7 @@ def make_triage(provider: str):
     if provider == "offline":
         return partial(offline.triage, kb=kb)
     complete = llm.anthropic_completion() if provider == "anthropic" else llm.openai_compatible_completion()
-    return partial(llm.triage, kb=kb, complete=complete, provider=provider)
+    return partial(llm.triage_with_metrics, kb=kb, complete=complete, provider=provider)
 
 
 def cmd_run(args) -> int:
@@ -41,6 +41,8 @@ def cmd_run(args) -> int:
             except (json.JSONDecodeError, ValueError) as exc:
                 print(f"line {n}: skipped ({exc})", file=sys.stderr)
                 continue
+            if isinstance(result, Outcome):
+                result = result.result
             out.write(result.model_dump_json() + "\n")
     finally:
         if out is not sys.stdout:

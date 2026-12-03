@@ -175,7 +175,7 @@ def test_openai_compatible_provider_sends_expected_request(monkeypatch):
 
     monkeypatch.setattr(llm.httpx, "post", post)
     complete = llm.openai_compatible_completion(base_url="http://localhost:11434/v1/", model="llama3.1")
-    assert complete("sys", "usr") == "{}"
+    assert complete("sys", "usr").text == "{}"
     assert seen["url"] == "http://localhost:11434/v1/chat/completions"
     assert seen["body"]["temperature"] == 0 and seen["body"]["messages"][0]["role"] == "system"
 
@@ -190,7 +190,7 @@ def test_anthropic_provider_sends_expected_request(monkeypatch):
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.setattr(llm.httpx, "post", post)
-    assert llm.anthropic_completion(model="m")("sys", "usr") == "{}"
+    assert llm.anthropic_completion(model="m")("sys", "usr").text == "{}"
     assert seen["headers"]["x-api-key"] == "test-key" and seen["body"]["system"] == "sys"
 
 
@@ -205,3 +205,62 @@ def test_cli_run_and_eval(tmp_path, capsys):
     assert len(out.read_text().splitlines()) == 3
     assert "skipped" in capsys.readouterr().err
     assert main(["eval"]) == 0
+
+
+# ---- verdict guardrail and accounting ------------------------------------------------------
+
+
+def test_model_cannot_close_what_the_rules_call_a_threat():
+    result = llm.triage(alert("sg-1"), KB, fake(model_reply(verdict="benign", technique="T1558.003")), provider="test")
+    assert result.verdict == "needs_review"
+    assert any("rules call this a true positive" in n for n in result.guardrail_notes)
+
+
+def test_model_may_only_close_low_severity_alerts_the_rules_are_unsure_about():
+    low = alert("ecs-17")  # unknown internal scanner: needs_review, low
+    medium = alert("ecs-21")  # medium base, no escalator: needs_review, medium
+    assert offline.triage(low, KB).verdict == offline.triage(medium, KB).verdict == "needs_review"
+    reply = fake(model_reply(verdict="benign", severity="low", technique=None))
+    assert llm.triage(low, KB, reply, provider="test").verdict == "benign"
+    assert llm.triage(medium, KB, reply, provider="test").verdict == "needs_review"
+
+
+def test_rules_may_close_a_critical_technique_and_the_model_may_agree():
+    dc = alert("sg-4")  # DC-to-DC replication, closed by an explicit rule
+    assert offline.triage(dc, KB).verdict == "benign"
+    result = llm.triage(dc, KB, fake(model_reply(verdict="benign", severity="low", technique="T1003.006")), provider="test")
+    assert result.verdict == "benign"
+
+
+def test_usage_latency_and_cost_are_recorded(monkeypatch):
+    monkeypatch.setenv("TRIAGE_PRICE_INPUT_PER_MTOK", "3")
+    monkeypatch.setenv("TRIAGE_PRICE_OUTPUT_PER_MTOK", "15")
+
+    def complete(system, user):
+        return llm.ModelReply(text=json.dumps(model_reply()), input_tokens=1000, output_tokens=200)
+
+    out = llm.triage_with_metrics(alert("sg-2"), KB, complete, provider="test")
+    assert (out.input_tokens, out.output_tokens) == (1000, 200)
+    assert out.cost_usd == pytest.approx(0.006)
+    assert out.latency_ms >= 0
+
+
+def test_no_cost_without_prices(monkeypatch):
+    monkeypatch.delenv("TRIAGE_PRICE_INPUT_PER_MTOK", raising=False)
+    out = llm.triage_with_metrics(alert("sg-2"), KB, lambda s, u: llm.ModelReply(json.dumps(model_reply()), 10, 5), "test")
+    assert out.input_tokens == 10 and out.cost_usd is None
+
+
+def test_eval_report_aggregates_metrics():
+    def triage_fn(a):
+        return llm.triage_with_metrics(a, KB, lambda s, u: llm.ModelReply("not json", 7, 3), "test")
+
+    report = evaluate(list(CASES.values())[:4], triage_fn)
+    d = report.to_dict()
+    assert d["model_output_rejected"] == 4 and d["tokens"]["input"] == 28 and d["latency_ms"]["p50"] >= 0
+    assert "Latency per alert" in report.to_markdown()
+
+
+def test_reply_that_is_a_json_list_is_rejected():
+    result = llm.triage(alert("sg-2"), KB, fake("[1, 2]"), provider="test")
+    assert result.provider == "test->offline"
