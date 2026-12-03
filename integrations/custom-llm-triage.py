@@ -47,7 +47,8 @@ def post(url: str, api_key: str, alert: dict) -> dict:
         headers={"content-type": "application/json", "x-api-key": api_key},
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=TIMEOUT) as resp:  # nosec B310 # noqa: S310 - scheme checked above
+    # Scheme checked above, so no file:// or custom handlers.
+    with urllib.request.urlopen(request, timeout=TIMEOUT) as resp:  # noqa: S310  # nosec B310
         return json.loads(resp.read())
 
 

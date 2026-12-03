@@ -16,7 +16,7 @@ import time
 from functools import partial
 from pathlib import Path
 
-from . import knowledge, llm, offline
+from . import knowledge, llm, log, offline
 from .evaluate import Outcome, evaluate, load_set
 from .normalize import normalize
 
@@ -54,6 +54,8 @@ def cmd_run(args) -> int:
 
 
 def cmd_eval(args) -> int:
+    if args.provider != "offline":
+        log.configure("WARNING")  # one JSON line per rejected model answer, on stderr
     cases = load_set(Path(args.set), args.split)
     if args.limit:
         cases = cases[: args.limit]

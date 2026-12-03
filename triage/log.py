@@ -19,6 +19,7 @@ from .evaluate import Outcome
 from .models import Alert
 
 LOGGER = logging.getLogger("triage")
+LOGGER.addHandler(logging.NullHandler())  # silent as a library until configure() is called
 _RESERVED = set(vars(logging.makeLogRecord({})))
 
 

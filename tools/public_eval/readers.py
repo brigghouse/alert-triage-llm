@@ -21,7 +21,9 @@ import re
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path
-from xml.etree import ElementTree  # nosec B405 - input is hash-pinned public data, see module docstring
+
+# Input is hash-pinned public data (see the module docstring).
+from xml.etree import ElementTree  # nosec B405
 
 _NS = "{http://schemas.microsoft.com/win/2004/08/events/event}"
 _HEADER = re.compile(r"^\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2} [AP]M$")
@@ -91,7 +93,7 @@ def _xml_records(path: Path) -> Iterator[tuple[int, str]]:
 
 def _xml(path: Path) -> Iterator[dict]:
     for n, line in _xml_records(path):
-        root = ElementTree.fromstring(line)  # noqa: S314  # nosec B314 - hash-pinned input
+        root = ElementTree.fromstring(line)  # noqa: S314  # nosec B314
         system = root.find(f"{_NS}System")
         event: dict = {}
         if system is not None:
