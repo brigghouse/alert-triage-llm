@@ -172,3 +172,14 @@ def test_context_can_be_loaded_from_a_file(tmp_path, monkeypatch):
     assert ctx.domain_controllers == {"MORDORDC"} and ctx.trusted_parents == ("pdqdeploy",)
     a = sigma("DCSync", ["attack.t1003.006"], Computer="MORDORDC.corp.local", SubjectUserName="MORDORDC$", Properties="1131f6aa")
     assert offline.triage(a, KB).verdict == "benign"
+
+
+def test_trusted_parent_must_be_the_exact_executable_name():
+    from triage.offline import _basename
+
+    assert _basename(r"C:\Windows\CCM\CcmExec.exe") == "ccmexec.exe"
+    assert _basename("/usr/bin/ansible-playbook") == "ansible-playbook"
+    ctx = offline.Context()
+    # A look-alike name that only contains a trusted one must not be trusted.
+    assert _basename(r"C:\Users\Public\sccm-helper.exe") not in ctx.trusted_parents
+    assert _basename(r"C:\Temp\notmsiexec.exe") not in ctx.trusted_parents

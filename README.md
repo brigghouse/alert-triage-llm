@@ -135,7 +135,7 @@ pip install -r requirements-dev.txt
 python -m triage run alerts.jsonl --out results.jsonl                     # offline, no network
 python -m triage eval --set data/eval_public.jsonl --split test           # reproduce the held-out score
 python tests/adversarial/report.py                                        # adversarial report
-pytest -q                                                                 # 766 tests + 4 known-gap xfails
+pytest -q                                                                 # 767 tests (most are parameterised over the eval and adversarial cases) + 4 known-gap xfails
 
 # with a model
 ANTHROPIC_API_KEY=... TRIAGE_MODEL=<model id> python -m triage eval --provider anthropic

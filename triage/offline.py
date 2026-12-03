@@ -47,7 +47,8 @@ class Context:
     admin_users: set[str] = field(default_factory=lambda: {"it-admin", "svc_backup", "svc_deploy"})
     approved_scanners: set[str] = field(default_factory=lambda: {"10.0.50.10"})
     domain_controllers: set[str] = field(default_factory=lambda: {"DC01", "DC02"})
-    trusted_parents: tuple[str, ...] = ("ccmexec.exe", "msiexec.exe", "ansible", "sccm")
+    # Exact executable names (no path): a substring match would trust "sccm-helper.exe" too.
+    trusted_parents: tuple[str, ...] = ("ccmexec.exe", "msiexec.exe", "ansible", "ansible-playbook")
 
     @classmethod
     def from_file(cls, path: Path) -> Context:
@@ -95,6 +96,11 @@ def decode_powershell(command_line: str | None) -> str | None:
         return ""
 
 
+def _basename(path: str) -> str:
+    """Executable name from a Windows or POSIX path, lower-cased."""
+    return path.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1].lower()
+
+
 def benign_reasons(alert: Alert, tech: Technique | None, ctx: Context) -> list[str]:
     reasons = []
     event = _event(alert)
@@ -112,7 +118,7 @@ def benign_reasons(alert: Alert, tech: Technique | None, ctx: Context) -> list[s
         reasons.append(f"source {alert.source_ip} is an approved vulnerability scanner")
     if user in ctx.admin_users and tech and tech.tactic in {"discovery", "execution"}:
         reasons.append(f"{alert.user} is a known admin account and the activity is {tech.tactic}")
-    if any(p in parent for p in ctx.trusted_parents):
+    if parent and _basename(parent) in ctx.trusted_parents:
         reasons.append(f"parent process {alert.parent_process} is a software deployment tool")
 
     # Added after reading the public train split (docs/evaluation.md, changes C3 to C7).
