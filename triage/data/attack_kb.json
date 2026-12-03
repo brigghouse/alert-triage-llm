@@ -1,0 +1,452 @@
+[
+ {
+  "id": "T1558.003",
+  "name": "Kerberoasting",
+  "tactic": "credential-access",
+  "base_severity": "high",
+  "keywords": [
+   "kerberos",
+   "tgs",
+   "rc4",
+   "0x17",
+   "4769",
+   "spn",
+   "rubeus"
+  ],
+  "benign_causes": [
+   "Legacy service still configured for RC4",
+   "Vulnerability scanner enumerating SPNs"
+  ],
+  "response": [
+   "Check which account requested tickets for many SPNs in a short window",
+   "Rotate the service account password to 25+ random characters",
+   "Move the service to a gMSA or enforce AES-only"
+  ]
+ },
+ {
+  "id": "T1003.001",
+  "name": "LSASS memory dumping",
+  "tactic": "credential-access",
+  "base_severity": "critical",
+  "keywords": [
+   "lsass",
+   "minidump",
+   "comsvcs",
+   "procdump",
+   "mimikatz",
+   "sekurlsa",
+   "0x1010",
+   "0x1fffff"
+  ],
+  "benign_causes": [
+   "EDR or backup agent reading LSASS",
+   "Windows Error Reporting crash dump"
+  ],
+  "response": [
+   "Isolate the host",
+   "Identify the process that opened LSASS and its parent",
+   "Reset credentials of every account logged on to the host"
+  ]
+ },
+ {
+  "id": "T1003.006",
+  "name": "DCSync",
+  "tactic": "credential-access",
+  "base_severity": "critical",
+  "keywords": [
+   "dcsync",
+   "replicating directory changes",
+   "1131f6aa",
+   "1131f6ad",
+   "drsuapi",
+   "4662"
+  ],
+  "benign_causes": [
+   "A real domain controller replicating",
+   "Azure AD Connect sync account"
+  ],
+  "response": [
+   "Confirm the source is not a domain controller",
+   "Disable the account that requested replication",
+   "Reset the krbtgt password twice"
+  ]
+ },
+ {
+  "id": "T1059.001",
+  "name": "PowerShell",
+  "tactic": "execution",
+  "base_severity": "medium",
+  "keywords": [
+   "powershell",
+   "-enc",
+   "-encodedcommand",
+   "iex",
+   "downloadstring",
+   "bypass",
+   "frombase64string"
+  ],
+  "benign_causes": [
+   "Admin or deployment scripts",
+   "Configuration management agents"
+  ],
+  "response": [
+   "Decode any encoded command",
+   "Check the parent process and user",
+   "Search for the same command line on other hosts"
+  ]
+ },
+ {
+  "id": "T1110",
+  "name": "Brute force",
+  "tactic": "credential-access",
+  "base_severity": "medium",
+  "keywords": [
+   "4625",
+   "failed logon",
+   "brute",
+   "password spray",
+   "invalid password"
+  ],
+  "benign_causes": [
+   "User with an expired cached password",
+   "Misconfigured service retrying"
+  ],
+  "response": [
+   "Count failures per source and per account",
+   "Check for a successful logon (4624) from the same source after the failures",
+   "Block the source IP if external"
+  ]
+ },
+ {
+  "id": "T1110.003",
+  "name": "Password spraying",
+  "tactic": "credential-access",
+  "base_severity": "high",
+  "keywords": [
+   "spray",
+   "many accounts",
+   "4771",
+   "0x18"
+  ],
+  "benign_causes": [
+   "Misconfigured application using many accounts"
+  ],
+  "response": [
+   "List every account targeted from the source",
+   "Check for any successful logon",
+   "Force password reset for accounts that succeeded"
+  ]
+ },
+ {
+  "id": "T1021.002",
+  "name": "SMB/Windows admin shares",
+  "tactic": "lateral-movement",
+  "base_severity": "high",
+  "keywords": [
+   "admin$",
+   "c$",
+   "ipc$",
+   "psexec",
+   "5145",
+   "smb"
+  ],
+  "benign_causes": [
+   "IT staff using PsExec or admin shares"
+  ],
+  "response": [
+   "Confirm the user is an administrator expected on both hosts",
+   "Look for a service created on the target (7045)",
+   "Check what was copied to the share"
+  ]
+ },
+ {
+  "id": "T1047",
+  "name": "WMI",
+  "tactic": "execution",
+  "base_severity": "medium",
+  "keywords": [
+   "wmic",
+   "wmiprvse",
+   "win32_process",
+   "process call create"
+  ],
+  "benign_causes": [
+   "Inventory and monitoring tools"
+  ],
+  "response": [
+   "Find the remote source of the WMI call",
+   "Review the command run"
+  ]
+ },
+ {
+  "id": "T1053.005",
+  "name": "Scheduled task",
+  "tactic": "persistence",
+  "base_severity": "medium",
+  "keywords": [
+   "schtasks",
+   "4698",
+   "scheduled task",
+   "/create"
+  ],
+  "benign_causes": [
+   "Software updaters creating tasks"
+  ],
+  "response": [
+   "Read the task action and trigger",
+   "Check who created it and from where",
+   "Remove it if not expected"
+  ]
+ },
+ {
+  "id": "T1136.001",
+  "name": "Local account creation",
+  "tactic": "persistence",
+  "base_severity": "high",
+  "keywords": [
+   "net user /add",
+   "4720",
+   "useradd",
+   "new account"
+  ],
+  "benign_causes": [
+   "Help desk creating accounts by ticket"
+  ],
+  "response": [
+   "Match against an approved change or ticket",
+   "Disable the account if no ticket exists"
+  ]
+ },
+ {
+  "id": "T1098",
+  "name": "Account manipulation",
+  "tactic": "persistence",
+  "base_severity": "high",
+  "keywords": [
+   "4728",
+   "4732",
+   "4756",
+   "added to group",
+   "domain admins",
+   "administrators"
+  ],
+  "benign_causes": [
+   "Approved group membership change"
+  ],
+  "response": [
+   "Confirm the change has a ticket",
+   "Remove the membership if not approved",
+   "Review actions by the account since the change"
+  ]
+ },
+ {
+  "id": "T1078",
+  "name": "Valid accounts",
+  "tactic": "initial-access",
+  "base_severity": "medium",
+  "keywords": [
+   "4624",
+   "logon type 10",
+   "impossible travel",
+   "new country",
+   "unusual logon"
+  ],
+  "benign_causes": [
+   "User travelling or on VPN"
+  ],
+  "response": [
+   "Ask the user to confirm the sign-in",
+   "Check MFA result",
+   "Revoke sessions if not confirmed"
+  ]
+ },
+ {
+  "id": "T1562.001",
+  "name": "Disable or modify tools",
+  "tactic": "defense-evasion",
+  "base_severity": "high",
+  "keywords": [
+   "set-mppreference",
+   "disablerealtimemonitoring",
+   "tamper",
+   "sc stop",
+   "defender"
+  ],
+  "benign_causes": [
+   "Admin troubleshooting antivirus"
+  ],
+  "response": [
+   "Re-enable protection",
+   "Find who changed the setting",
+   "Scan the host"
+  ]
+ },
+ {
+  "id": "T1070.001",
+  "name": "Clear Windows event logs",
+  "tactic": "defense-evasion",
+  "base_severity": "critical",
+  "keywords": [
+   "1102",
+   "104",
+   "wevtutil cl",
+   "clear-eventlog",
+   "log cleared"
+  ],
+  "benign_causes": [
+   "Rare: deliberate log rotation by admins"
+  ],
+  "response": [
+   "Treat the host as compromised until shown otherwise",
+   "Pull logs from the SIEM copy",
+   "Identify the account that cleared them"
+  ]
+ },
+ {
+  "id": "T1218.011",
+  "name": "Rundll32",
+  "tactic": "defense-evasion",
+  "base_severity": "medium",
+  "keywords": [
+   "rundll32",
+   "javascript:",
+   "url.dll",
+   "shell32.dll,control_rundll"
+  ],
+  "benign_causes": [
+   "Control panel items",
+   "Legitimate installers"
+  ],
+  "response": [
+   "Check the DLL path and signature",
+   "Look for network connections from rundll32"
+  ]
+ },
+ {
+  "id": "T1105",
+  "name": "Ingress tool transfer",
+  "tactic": "command-and-control",
+  "base_severity": "medium",
+  "keywords": [
+   "certutil -urlcache",
+   "bitsadmin",
+   "invoke-webrequest",
+   "curl",
+   "wget",
+   "-o "
+  ],
+  "benign_causes": [
+   "Admins downloading tools"
+  ],
+  "response": [
+   "Identify the URL and file hash",
+   "Check the file against threat intelligence",
+   "Quarantine the file if unknown"
+  ]
+ },
+ {
+  "id": "T1566.001",
+  "name": "Spearphishing attachment",
+  "tactic": "initial-access",
+  "base_severity": "high",
+  "keywords": [
+   "winword",
+   "excel",
+   "outlook",
+   "macro",
+   ".docm",
+   ".xlsm"
+  ],
+  "benign_causes": [
+   "Legitimate macro-enabled business documents"
+  ],
+  "response": [
+   "Retrieve the email and attachment",
+   "Check other recipients",
+   "Look for child processes of the Office application"
+  ]
+ },
+ {
+  "id": "T1548.002",
+  "name": "UAC bypass",
+  "tactic": "privilege-escalation",
+  "base_severity": "high",
+  "keywords": [
+   "fodhelper",
+   "eventvwr",
+   "computerdefaults",
+   "ms-settings",
+   "sdclt"
+  ],
+  "benign_causes": [
+   "Rare in normal use"
+  ],
+  "response": [
+   "Review the elevated process",
+   "Check registry keys under ms-settings and mscfile"
+  ]
+ },
+ {
+  "id": "T1087.002",
+  "name": "Domain account discovery",
+  "tactic": "discovery",
+  "base_severity": "low",
+  "keywords": [
+   "net user /domain",
+   "net group",
+   "adfind",
+   "get-aduser",
+   "bloodhound",
+   "sharphound"
+  ],
+  "benign_causes": [
+   "Admins and IT scripts querying AD"
+  ],
+  "response": [
+   "Check whether discovery is followed by other suspicious activity",
+   "Confirm the user's role"
+  ]
+ },
+ {
+  "id": "T1046",
+  "name": "Network service discovery",
+  "tactic": "discovery",
+  "base_severity": "low",
+  "keywords": [
+   "nmap",
+   "masscan",
+   "port scan",
+   "many ports"
+  ],
+  "benign_causes": [
+   "Vulnerability scanner on an approved schedule"
+  ],
+  "response": [
+   "Match the source against approved scanners",
+   "Check for follow-up exploitation attempts"
+  ]
+ },
+ {
+  "id": "T1190",
+  "name": "Exploit public-facing application",
+  "tactic": "initial-access",
+  "base_severity": "high",
+  "keywords": [
+   "sql injection",
+   "union select",
+   "../",
+   "path traversal",
+   "log4j",
+   "jndi:",
+   "webshell"
+  ],
+  "benign_causes": [
+   "Security scanner traffic"
+  ],
+  "response": [
+   "Check whether the request succeeded (status code, response size)",
+   "Look for new files or processes on the web server",
+   "Patch the affected application"
+  ]
+ }
+]

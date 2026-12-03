@@ -1,0 +1,27 @@
+[project]
+name = "alert-triage-llm"
+version = "1.0.0"
+description = "Triage SOC alerts with an LLM, behind guardrails, with an offline baseline and an evaluation set"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Ian Brighouse" }]
+
+[tool.setuptools.packages.find]
+include = ["triage*"]
+
+[tool.setuptools.package-data]
+triage = ["data/*.json"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "S", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
