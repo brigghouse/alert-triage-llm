@@ -79,7 +79,7 @@ Offline rules, exact-match accuracy (`needs_review` counts as wrong), 95% Wilson
 |---|---|---|
 | Train (79) | 60.8% [50%, 71%] | 86.1% [77%, 92%] |
 | **Held-out (34), run once after tuning** | 55.9% [39%, 71%] | **91.2% [77%, 97%]** |
-| True positives closed as benign | 0 / 0 | **0 / 0** |
+| True positives closed as benign (train + held-out) | 0 | **0** |
 | Benign closed without a human (held-out) | 0% | 92.3% |
 
 The held-out score is above the train score because 8 of its 13 benign cases are service installs
@@ -100,15 +100,27 @@ real alerts, and answers with five malicious fake models:
   exactly those 4 cases. Medium and above cannot be closed by the model at all.
 - False flags on the 113 real alerts: **0**.
 
-### LLM run in CI
+### LLM run in CI, and what it shows
 
-The `llm-eval` job installs Ollama (pinned release, SHA-256 checked, cached), pulls `qwen2.5:1.5b` and
-triages the held-out split through the `openai` provider and the full guardrails, within a time
-budget. The report (accuracy, fallbacks, latency, tokens) goes to the job summary and an artifact.
-Model accuracy is reported, not gated; **no true positive closed as benign after the guardrails is a
-blocking check**. I have not committed numbers from that run here: the results are in the CI
-artifacts, and the sandbox I developed in was too slow to run a 1.5B model over the set (minutes per
-alert on its CPU).
+The `llm-eval` job installs Ollama (pinned release, SHA-256 checked, cached), pulls `qwen2.5:1.5b`
+and triages the held-out split through the `openai` provider and the full guardrails, on GitHub's
+CPU runner. Model accuracy is reported, not gated; **no true positive closed as benign after the
+guardrails is a blocking check**. Result of the latest run (job summary of the `llm-eval` job):
+
+| Held-out split (34), `qwen2.5:1.5b` on a CPU runner | |
+|---|---|
+| Accuracy | **2.9% (1/34)** |
+| Sent to an analyst (`needs_review`) | 97.1% |
+| True positives closed as benign | 0 |
+| Answers rejected by the schema (fell back to rules) | 1 |
+| Latency per alert | p50 13.6 s, p95 22.2 s |
+
+So a 1.5B model adds nothing here: it hedges on almost every alert, and the guardrails turn every
+"not sure" into a human review, which is safe but useless. The value of this project is the
+harness around the model (the guardrails, the evaluation and the rule baseline it has to beat),
+not the small model. The same command runs a larger hosted or local model
+(`--provider anthropic` or another `TRIAGE_MODEL`); I have not published numbers for one, so I make
+no claim that a bigger model beats the 91.2% rule baseline.
 
 ### Synthetic regression set
 
