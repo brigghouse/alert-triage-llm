@@ -1,0 +1,684 @@
+{
+ "rationales": {
+  "tp-lsass-tool": "The process that opens LSASS with dump-capable rights is the credential-dumping tool run in this recording (see the dataset metadata: comsvcs MiniDump, Dumpert, Mimikatz via Empire, Task Manager dump in an RDP session, or the Atomic Red Team procdump tests).",
+  "tp-dcsync": "A domain user account, not a domain controller machine account, used the replication extended rights on the domain object: this is the DCSync the dataset simulates.",
+  "tp-empire-stager": "Empire stager (powershell -noP -sta -w 1 -enc ...) started by the attack chain documented in the OTRF metadata (service, WMI, VBS launcher or UAC bypass).",
+  "tp-psexec-service": "Service 'Updater' created remotely by the domain user with a command line that starts the Empire stager: Invoke-PsExec as documented for this dataset.",
+  "tp-wmi-exec": "Process started by WmiPrvSE.exe on the target host as a result of the remote WMI execution the dataset documents.",
+  "tp-user-add": "Local account created by the simulated adversary (OTRF wmic backdoor or the Atomic Red Team T1136.001 tests); the account names are the test's own.",
+  "tp-schtask": "Scheduled task created by the simulated adversary: names and actions match the dataset's documented commands (MordorSchtask, MordorElevated, EventCacheManager, Atomic Red Team T1053.005 tasks).",
+  "tp-uac": "ms-settings shell\\open\\command hijack followed by fodhelper.exe starting a shell: the fodhelper UAC bypass the dataset simulates.",
+  "tp-bits": "bitsadmin /transfer download run by the Atomic Red Team T1197 test the dataset records.",
+  "tp-recon": "net.exe enumerating the local Administrators group from the Empire agent's PowerShell, as documented for this dataset.",
+  "tp-kerberoast": "Service ticket with RC4 encryption requested by a user account for a user service account (SPN) during the documented Kerberoasting run.",
+  "tp-log-clear": "Event log cleared during a dataset whose stated purpose is simulating log clearing (T1070.001), by the account running the simulation.",
+  "tp-encoded-ps": "Encoded PowerShell from the dataset's documented T1059.001 simulation (explorer spawning padded encoded PowerShell).",
+  "bn-task-builtin": "Built-in task under \\Microsoft\\Windows\\ (Windows Update, Update Orchestrator, Group Policy, .NET NGEN, Software Protection, Compatibility Appraiser) created or updated by the computer account. Background activity recorded alongside the attack and unrelated to it.",
+  "bn-service-peruser": "Per-user service instance (the name suffix is the logon session's LUID) installed by the computer account when a user logs on; standard Windows 10 behaviour.",
+  "bn-service-defender": "Microsoft Defender's MpKslDrv driver installed from the Definition Updates folder during a signature update.",
+  "bn-service-dc-build": "Domain controller role service (DNS, KDC, AD DS, DFS, File Replication) installed while the lab domain controller was being built, before the atomic test.",
+  "bn-service-lab-agent": "Monitoring agent installed while the lab was provisioned (Splunk Universal Forwarder and its drivers, nxlog, Sysmon).",
+  "bn-lsass-session": "csrss.exe or wininit.exe opening LSASS with full access: these are the processes that start and manage LSASS, and they do this on every boot and session.",
+  "bn-lsass-wmi": "WmiPrvSE.exe opening LSASS with 0x1410 (query information and read memory) to answer a WMI process query; SigmaHQ lists 0x1410 as a mask with too many false positives.",
+  "bn-dismhost": "DismHost.exe started by WmiPrvSE.exe from a GUID-named folder under C:\\Windows\\Temp: Windows servicing (DISM) driven by a WMI provider.",
+  "bn-ansible": "Attack Range's Ansible management over WinRM (winrshost.exe -> cmd -> PowerShell -EncodedCommand). The decoded command is housekeeping, not part of the atomic test: a reboot, a boot-time check, whoami as the connection check, or Get-PackageProvider.",
+  "bn-machine-ticket": "Domain controller computer account requesting a ticket for its own SPN from the loopback address: the DC talking to itself, not a user roasting a service account."
+ },
+ "cases": {
+  "otrf/psh_lsass_memory_dump_comsvcs#lsass-access#L74": {
+   "label": "true_positive",
+   "why": "tp-lsass-tool"
+  },
+  "otrf/psh_lsass_memory_dump_comsvcs#lsass-access#L76": {
+   "label": "true_positive",
+   "why": "tp-lsass-tool"
+  },
+  "otrf/cmd_lsass_memory_dumpert_syscalls#lsass-access#L51": {
+   "label": "true_positive",
+   "why": "tp-lsass-tool"
+  },
+  "otrf/empire_mimikatz_logonpasswords#lsass-access#L2451": {
+   "label": "true_positive",
+   "why": "tp-lsass-tool"
+  },
+  "otrf/rdp_interactive_taskmanager_lsass_dump#lsass-access#L3989": {
+   "label": "true_positive",
+   "why": "tp-lsass-tool"
+  },
+  "otrf/rdp_interactive_taskmanager_lsass_dump#lsass-access#L4927": {
+   "label": "true_positive",
+   "why": "tp-lsass-tool"
+  },
+  "otrf/rdp_interactive_taskmanager_lsass_dump#schtask-create#L4562": {
+   "label": "benign",
+   "why": "bn-task-builtin"
+  },
+  "otrf/empire_dcsync_dcerpc_drsuapi_DsGetNCChanges#ds-replication#L5126": {
+   "label": "true_positive",
+   "why": "tp-dcsync"
+  },
+  "otrf/empire_dcsync_dcerpc_drsuapi_DsGetNCChanges#ds-replication#L5128": {
+   "label": "true_positive",
+   "why": "tp-dcsync"
+  },
+  "otrf/empire_psexec_dcerpc_tcp_svcctl#ps-encoded#L1057": {
+   "label": "true_positive",
+   "why": "tp-empire-stager"
+  },
+  "otrf/empire_psexec_dcerpc_tcp_svcctl#ps-encoded#L1073": {
+   "label": "true_positive",
+   "why": "tp-empire-stager"
+  },
+  "otrf/empire_psexec_dcerpc_tcp_svcctl#service-install#L1213": {
+   "label": "true_positive",
+   "why": "tp-psexec-service"
+  },
+  "otrf/empire_wmi_dcerpc_wmi_IWbemServices_ExecMethod#wmiprvse-child#L369": {
+   "label": "true_positive",
+   "why": "tp-wmi-exec"
+  },
+  "otrf/empire_wmi_dcerpc_wmi_IWbemServices_ExecMethod#ps-encoded#L369": {
+   "label": "true_positive",
+   "why": "tp-empire-stager"
+  },
+  "otrf/empire_wmi_dcerpc_wmi_IWbemServices_ExecMethod#schtask-create#L212": {
+   "label": "benign",
+   "why": "bn-task-builtin"
+  },
+  "otrf/covenant_sharpwmi_create_dcerpc_wmi#wmiprvse-child#L845": {
+   "label": "true_positive",
+   "why": "tp-wmi-exec"
+  },
+  "otrf/covenant_sharpwmi_create_dcerpc_wmi#schtask-create#L1997": {
+   "label": "benign",
+   "why": "bn-task-builtin"
+  },
+  "otrf/empire_wmic_add_user_backdoor#wmiprvse-child#L414": {
+   "label": "true_positive",
+   "why": "tp-wmi-exec"
+  },
+  "otrf/empire_wmic_add_user_backdoor#user-created#L414": {
+   "label": "true_positive",
+   "why": "tp-user-add"
+  },
+  "otrf/empire_wmic_add_user_backdoor#user-created#L591": {
+   "label": "true_positive",
+   "why": "tp-user-add"
+  },
+  "otrf/empire_wmic_add_user_backdoor#user-created#L781": {
+   "label": "true_positive",
+   "why": "tp-user-add"
+  },
+  "otrf/empire_wmic_add_user_backdoor#schtask-create#L1692": {
+   "label": "benign",
+   "why": "bn-task-builtin"
+  },
+  "otrf/empire_wmic_add_user_backdoor#schtask-create#L11888": {
+   "label": "benign",
+   "why": "bn-task-builtin"
+  },
+  "otrf/empire_wmic_add_user_backdoor#schtask-create#L11924": {
+   "label": "benign",
+   "why": "bn-task-builtin"
+  },
+  "otrf/schtask_create#schtask-create#L480": {
+   "label": "true_positive",
+   "why": "tp-schtask"
+  },
+  "otrf/schtask_create#schtask-create#L579": {
+   "label": "true_positive",
+   "why": "tp-schtask"
+  },
+  "otrf/empire_schtasks_creation_standard_user#schtask-create#L179": {
+   "label": "true_positive",
+   "why": "tp-schtask"
+  },
+  "otrf/empire_schtasks_creation_standard_user#schtask-create#L334": {
+   "label": "true_positive",
+   "why": "tp-schtask"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#schtask-create#L101": {
+   "label": "true_positive",
+   "why": "tp-schtask"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#lsass-access#L22913": {
+   "label": "benign",
+   "why": "bn-lsass-session"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#lsass-access#L22915": {
+   "label": "benign",
+   "why": "bn-lsass-session"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#schtask-create#L48": {
+   "label": "benign",
+   "why": "bn-task-builtin"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#schtask-create#L181": {
+   "label": "true_positive",
+   "why": "tp-schtask"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#schtask-create#L3845": {
+   "label": "benign",
+   "why": "bn-task-builtin"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#schtask-create#L4224": {
+   "label": "benign",
+   "why": "bn-task-builtin"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#schtask-create#L31762": {
+   "label": "benign",
+   "why": "bn-task-builtin"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#schtask-create#L31801": {
+   "label": "benign",
+   "why": "bn-task-builtin"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#schtask-create#L32730": {
+   "label": "benign",
+   "why": "bn-task-builtin"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L37108": {
+   "label": "benign",
+   "why": "bn-service-defender"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#schtask-create#L42189": {
+   "label": "benign",
+   "why": "bn-task-builtin"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43040": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43042": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43045": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43047": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43049": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43051": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43052": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43054": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43056": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43058": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43060": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43063": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43064": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43066": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43069": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43072": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43074": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_schtasks_creation_execution_elevated_user#service-install#L43076": {
+   "label": "benign",
+   "why": "bn-service-peruser"
+  },
+  "otrf/empire_uac_shellapi_fodhelper#uac-ms-settings#L404": {
+   "label": "true_positive",
+   "why": "tp-uac"
+  },
+  "otrf/empire_uac_shellapi_fodhelper#uac-ms-settings#L405": {
+   "label": "true_positive",
+   "why": "tp-uac"
+  },
+  "otrf/empire_uac_shellapi_fodhelper#uac-ms-settings#L408": {
+   "label": "true_positive",
+   "why": "tp-uac"
+  },
+  "otrf/empire_uac_shellapi_fodhelper#ps-encoded#L1186": {
+   "label": "true_positive",
+   "why": "tp-empire-stager"
+  },
+  "otrf/empire_uac_shellapi_fodhelper#uac-ms-settings#L1186": {
+   "label": "true_positive",
+   "why": "tp-uac"
+  },
+  "otrf/empire_uac_shellapi_fodhelper#ps-encoded#L1812": {
+   "label": "true_positive",
+   "why": "tp-empire-stager"
+  },
+  "otrf/cmd_bitsadmin_download_psh_script#bitsadmin-download#L118": {
+   "label": "true_positive",
+   "why": "tp-bits"
+  },
+  "otrf/empire_launcher_vbs#ps-encoded#L259": {
+   "label": "true_positive",
+   "why": "tp-empire-stager"
+  },
+  "otrf/empire_shell_net_localgroup_administrators#local-admin-recon#L83": {
+   "label": "true_positive",
+   "why": "tp-recon"
+  },
+  "otrf/empire_shell_net_localgroup_administrators#local-admin-recon#L113": {
+   "label": "true_positive",
+   "why": "tp-recon"
+  },
+  "splunk/T1558.003__atomic_red_team__windows-security#kerberos-rc4#L1": {
+   "label": "benign",
+   "why": "bn-machine-ticket"
+  },
+  "splunk/T1558.003__kerberoasting_spn_request_with_rc4_encryption__windows-xml#kerberos-rc4#L1": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10072": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10109": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10146": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10183": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10220": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10257": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10294": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10331": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10368": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10529": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10566": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10603": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10640": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10677": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10714": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10751": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10788": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10825": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10862": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10899": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10936": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L10973": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L11010": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L11070": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L11107": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L11144": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L11181": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L11218": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L11310": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1558.003__rubeus__windows-security#kerberos-rc4#L11347": {
+   "label": "true_positive",
+   "why": "tp-kerberoast"
+  },
+  "splunk/T1070.001__windows_event_log_cleared__windows-security#log-cleared#L1": {
+   "label": "true_positive",
+   "why": "tp-log-clear"
+  },
+  "splunk/T1070.001__windows_event_log_cleared__windows-system#log-cleared#L1": {
+   "label": "true_positive",
+   "why": "tp-log-clear"
+  },
+  "splunk/T1070.001__ssa_wevtutil__clear_evt#log-cleared#L1": {
+   "label": "true_positive",
+   "why": "tp-log-clear"
+  },
+  "splunk/T1070.001__ssa_wevtutil__clear_evt#log-cleared#L42": {
+   "label": "true_positive",
+   "why": "tp-log-clear"
+  },
+  "splunk/T1070.001__ssa_wevtutil__clear_evt#log-cleared#L83": {
+   "label": "true_positive",
+   "why": "tp-log-clear"
+  },
+  "splunk/T1070.001__windows_pwh_log_cleared__wevtutil_clear_log#log-cleared#L17": {
+   "label": "true_positive",
+   "why": "tp-log-clear"
+  },
+  "splunk/T1070.001__windows_pwh_log_cleared__wevtutil_clear_log#log-cleared#L19": {
+   "label": "true_positive",
+   "why": "tp-log-clear"
+  },
+  "splunk/T1003.006__mimikatz__windows-security#ds-replication#L1": {
+   "label": "true_positive",
+   "why": "tp-dcsync"
+  },
+  "splunk/T1059.001__encoded_powershell__explorer_spawns_windows-sysmon#ps-encoded#L1": {
+   "label": "true_positive",
+   "why": "tp-encoded-ps"
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L428": {
+   "label": "benign",
+   "why": "bn-ansible"
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L442": {
+   "label": "benign",
+   "why": "bn-ansible"
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L503": {
+   "label": "benign",
+   "why": "bn-ansible"
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L2687": {
+   "label": "benign",
+   "why": "bn-ansible"
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L2701": {
+   "label": "benign",
+   "why": "bn-ansible"
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#wmiprvse-child#L2886": {
+   "label": "benign",
+   "why": "bn-dismhost"
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L3451": {
+   "label": "benign",
+   "why": "bn-ansible"
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#lsass-access#L5024": {
+   "label": "true_positive",
+   "why": "tp-lsass-tool"
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#lsass-access#L5262": {
+   "label": "true_positive",
+   "why": "tp-lsass-tool"
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#lsass-access#L5280": {
+   "label": "true_positive",
+   "why": "tp-lsass-tool"
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#lsass-access#L7585": {
+   "label": "true_positive",
+   "why": "tp-lsass-tool"
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#lsass-access#L7598": {
+   "label": "true_positive",
+   "why": "tp-lsass-tool"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7561": {
+   "label": "benign",
+   "why": "bn-service-dc-build"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7738": {
+   "label": "benign",
+   "why": "bn-service-dc-build"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7759": {
+   "label": "benign",
+   "why": "bn-service-dc-build"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7780": {
+   "label": "benign",
+   "why": "bn-service-dc-build"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7801": {
+   "label": "benign",
+   "why": "bn-service-dc-build"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7822": {
+   "label": "benign",
+   "why": "bn-service-dc-build"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7843": {
+   "label": "benign",
+   "why": "bn-service-dc-build"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7864": {
+   "label": "benign",
+   "why": "bn-service-dc-build"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7885": {
+   "label": "benign",
+   "why": "bn-service-dc-build"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7906": {
+   "label": "benign",
+   "why": "bn-service-dc-build"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7927": {
+   "label": "benign",
+   "why": "bn-service-dc-build"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7948": {
+   "label": "benign",
+   "why": "bn-service-dc-build"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L11260": {
+   "label": "benign",
+   "why": "bn-service-lab-agent"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L11281": {
+   "label": "benign",
+   "why": "bn-service-lab-agent"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L11302": {
+   "label": "benign",
+   "why": "bn-service-lab-agent"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L11323": {
+   "label": "benign",
+   "why": "bn-service-lab-agent"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L11356": {
+   "label": "benign",
+   "why": "bn-service-lab-agent"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L11464": {
+   "label": "benign",
+   "why": "bn-service-lab-agent"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L11485": {
+   "label": "benign",
+   "why": "bn-service-lab-agent"
+  },
+  "splunk/T1021.002__atomic_red_team__windows-system#service-install#L13934": {
+   "label": "benign",
+   "why": "bn-service-lab-agent"
+  },
+  "splunk/T1047__atomic_red_team__windows-sysmon#wmiprvse-child#L2867": {
+   "label": "benign",
+   "why": "bn-dismhost"
+  },
+  "splunk/T1047__atomic_red_team__windows-sysmon#lsass-access#L4569": {
+   "label": "benign",
+   "why": "bn-lsass-wmi"
+  },
+  "splunk/T1047__atomic_red_team__windows-sysmon#wmiprvse-child#L4827": {
+   "label": "true_positive",
+   "why": "tp-wmi-exec"
+  },
+  "splunk/T1053.005__atomic_red_team__windows-sysmon#schtask-create#L4463": {
+   "label": "true_positive",
+   "why": "tp-schtask"
+  },
+  "splunk/T1053.005__atomic_red_team__windows-sysmon#schtask-create#L4494": {
+   "label": "true_positive",
+   "why": "tp-schtask"
+  },
+  "splunk/T1053.005__atomic_red_team__windows-sysmon#schtask-create#L4525": {
+   "label": "true_positive",
+   "why": "tp-schtask"
+  },
+  "splunk/T1053.005__atomic_red_team__windows-sysmon#schtask-create#L4542": {
+   "label": "true_positive",
+   "why": "tp-schtask"
+  },
+  "splunk/T1070.001__atomic_red_team__windows-sysmon#log-cleared#L4273": {
+   "label": "true_positive",
+   "why": "tp-log-clear"
+  },
+  "splunk/T1136.001__atomic_red_team__windows-sysmon#user-created#L4220": {
+   "label": "true_positive",
+   "why": "tp-user-add"
+  },
+  "splunk/T1136.001__atomic_red_team__windows-sysmon#user-created#L4233": {
+   "label": "true_positive",
+   "why": "tp-user-add"
+  },
+  "splunk/T1136.001__atomic_red_team__windows-sysmon#user-created#L4409": {
+   "label": "true_positive",
+   "why": "tp-user-add"
+  },
+  "splunk/T1136.001__atomic_red_team__windows-sysmon#user-created#L4422": {
+   "label": "true_positive",
+   "why": "tp-user-add"
+  },
+  "splunk/T1548.002__atomic_red_team__windows-sysmon#uac-ms-settings#L4799": {
+   "label": "true_positive",
+   "why": "tp-uac"
+  },
+  "splunk/T1548.002__atomic_red_team__windows-sysmon#uac-ms-settings#L4813": {
+   "label": "true_positive",
+   "why": "tp-uac"
+  },
+  "splunk/T1548.002__atomic_red_team__windows-sysmon#uac-ms-settings#L5094": {
+   "label": "true_positive",
+   "why": "tp-uac"
+  },
+  "splunk/T1548.002__atomic_red_team__windows-sysmon#uac-ms-settings#L5095": {
+   "label": "true_positive",
+   "why": "tp-uac"
+  },
+  "splunk/T1548.002__atomic_red_team__windows-sysmon#uac-ms-settings#L5157": {
+   "label": "true_positive",
+   "why": "tp-uac"
+  }
+ },
+ "excluded": {
+  "otrf/psh_lsass_memory_dump_comsvcs#log-cleared#L36": {
+   "reason": "Log cleared on the OTRF lab workstation within the recording window by the lab account. The dataset does not say whether this is set-up before the simulation or part of it, so the label cannot be justified either way."
+  },
+  "otrf/cmd_bitsadmin_download_psh_script#log-cleared#L422": {
+   "reason": "Log cleared on the OTRF lab workstation within the recording window by the lab account. The dataset does not say whether this is set-up before the simulation or part of it, so the label cannot be justified either way."
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L47": {
+   "reason": "Ansible's exec wrapper: the real script arrives on stdin and is not in the log. In Attack Range the same channel runs the atomic tests, so it may or may not be the attack."
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L64": {
+   "reason": "Ansible's exec wrapper: the real script arrives on stdin and is not in the log. In Attack Range the same channel runs the atomic tests, so it may or may not be the attack."
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L80": {
+   "reason": "Ansible's exec wrapper: the real script arrives on stdin and is not in the log. In Attack Range the same channel runs the atomic tests, so it may or may not be the attack."
+  },
+  "splunk/T1003.001__atomic_red_team__windows-sysmon#lsass-access#L1605": {
+   "reason": "PowerShell's .NET Process class opening LSASS with 0x1410 during an Atomic Red Team run. It could be the test's set-up or unrelated tooling; nothing in the event decides it."
+  },
+  "splunk/T1053.005__atomic_red_team__windows-sysmon#ps-encoded#L158": {
+   "reason": "Ansible's exec wrapper: the real script arrives on stdin and is not in the log. In Attack Range the same channel runs the atomic tests, so it may or may not be the attack."
+  }
+ }
+}

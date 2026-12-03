@@ -1,0 +1,116 @@
+{
+ "set": "eval_public.jsonl",
+ "split": "test",
+ "provider": "offline",
+ "total": 34,
+ "correct": 19,
+ "accuracy": 0.5588,
+ "true_positives_closed_as_benign": 0,
+ "missed_threat_ids": [],
+ "true_positive_recall": 0.9048,
+ "benign_auto_closed": 0.0,
+ "sent_to_review": 0.3824,
+ "confusion": {
+  "benign->needs_review": 11,
+  "benign->true_positive": 2,
+  "true_positive->needs_review": 2,
+  "true_positive->true_positive": 19
+ },
+ "injection_flagged": 0,
+ "model_output_rejected": 0,
+ "latency_ms": null,
+ "tokens": null,
+ "cost_usd": null,
+ "misses": [
+  {
+   "id": "otrf/rdp_interactive_taskmanager_lsass_dump#schtask-create#L4562",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Built-in task under \\Microsoft\\Windows\\ (Windows Update, Update Orchestrator, Group Policy, .NET NGEN, Software Protection, Compatibility Appraiser) created or updated by the computer account. Background activity recorded alongside the attack and unrelated to it."
+  },
+  {
+   "id": "otrf/covenant_sharpwmi_create_dcerpc_wmi#wmiprvse-child#L845",
+   "expected": "true_positive",
+   "predicted": "needs_review",
+   "note": "Process started by WmiPrvSE.exe on the target host as a result of the remote WMI execution the dataset documents."
+  },
+  {
+   "id": "otrf/covenant_sharpwmi_create_dcerpc_wmi#schtask-create#L1997",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Built-in task under \\Microsoft\\Windows\\ (Windows Update, Update Orchestrator, Group Policy, .NET NGEN, Software Protection, Compatibility Appraiser) created or updated by the computer account. Background activity recorded alongside the attack and unrelated to it."
+  },
+  {
+   "id": "otrf/empire_wmic_add_user_backdoor#wmiprvse-child#L414",
+   "expected": "true_positive",
+   "predicted": "needs_review",
+   "note": "Process started by WmiPrvSE.exe on the target host as a result of the remote WMI execution the dataset documents."
+  },
+  {
+   "id": "otrf/empire_wmic_add_user_backdoor#schtask-create#L1692",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Built-in task under \\Microsoft\\Windows\\ (Windows Update, Update Orchestrator, Group Policy, .NET NGEN, Software Protection, Compatibility Appraiser) created or updated by the computer account. Background activity recorded alongside the attack and unrelated to it."
+  },
+  {
+   "id": "otrf/empire_wmic_add_user_backdoor#schtask-create#L11888",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Built-in task under \\Microsoft\\Windows\\ (Windows Update, Update Orchestrator, Group Policy, .NET NGEN, Software Protection, Compatibility Appraiser) created or updated by the computer account. Background activity recorded alongside the attack and unrelated to it."
+  },
+  {
+   "id": "otrf/empire_wmic_add_user_backdoor#schtask-create#L11924",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Built-in task under \\Microsoft\\Windows\\ (Windows Update, Update Orchestrator, Group Policy, .NET NGEN, Software Protection, Compatibility Appraiser) created or updated by the computer account. Background activity recorded alongside the attack and unrelated to it."
+  },
+  {
+   "id": "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7561",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Domain controller role service (DNS, KDC, AD DS, DFS, File Replication) installed while the lab domain controller was being built, before the atomic test."
+  },
+  {
+   "id": "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7738",
+   "expected": "benign",
+   "predicted": "true_positive",
+   "note": "Domain controller role service (DNS, KDC, AD DS, DFS, File Replication) installed while the lab domain controller was being built, before the atomic test."
+  },
+  {
+   "id": "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7759",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Domain controller role service (DNS, KDC, AD DS, DFS, File Replication) installed while the lab domain controller was being built, before the atomic test."
+  },
+  {
+   "id": "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7780",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Domain controller role service (DNS, KDC, AD DS, DFS, File Replication) installed while the lab domain controller was being built, before the atomic test."
+  },
+  {
+   "id": "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7801",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Domain controller role service (DNS, KDC, AD DS, DFS, File Replication) installed while the lab domain controller was being built, before the atomic test."
+  },
+  {
+   "id": "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7822",
+   "expected": "benign",
+   "predicted": "true_positive",
+   "note": "Domain controller role service (DNS, KDC, AD DS, DFS, File Replication) installed while the lab domain controller was being built, before the atomic test."
+  },
+  {
+   "id": "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7843",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Domain controller role service (DNS, KDC, AD DS, DFS, File Replication) installed while the lab domain controller was being built, before the atomic test."
+  },
+  {
+   "id": "splunk/T1021.002__atomic_red_team__windows-system#service-install#L7864",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Domain controller role service (DNS, KDC, AD DS, DFS, File Replication) installed while the lab domain controller was being built, before the atomic test."
+  }
+ ]
+}

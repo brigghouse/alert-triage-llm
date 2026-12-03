@@ -10,7 +10,7 @@ from triage.evaluate import evaluate, load_set
 from triage.normalize import normalize
 
 KB = knowledge.load()
-DATA = Path(__file__).resolve().parent.parent / "data" / "eval_set.jsonl"
+DATA = Path(__file__).resolve().parent.parent / "data" / "eval_synthetic.jsonl"
 CASES = {c["alert"].get("id") or c["alert"]["event"]["id"]: c for c in load_set(DATA)}
 
 
