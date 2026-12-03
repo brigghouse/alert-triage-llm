@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Lint and format
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Tests (guardrails, parsing, providers mocked)
+        run: pytest -q --cov=triage --cov-report=term-missing --cov-fail-under=90
+      - name: Evaluation gate (offline baseline, no true positive may be closed as benign)
+        run: python -m triage eval --min-accuracy 0.9
+      - name: SAST
+        run: bandit -q -r triage
+      - name: Dependency audit
+        run: pip-audit -r requirements.txt
