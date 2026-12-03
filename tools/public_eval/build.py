@@ -29,7 +29,7 @@ from rules import RULES, Rule  # noqa: E402
 CACHE = ROOT / ".cache" / "public-datasets"
 OUT = ROOT / "data" / "eval_public.jsonl"
 MAX_PER_GROUP = 8  # cases per (source, rule, label): stops one noisy file from dominating the set
-MAX_FIELD = 1200  # long PowerShell payloads are cut; the start of the command is what an analyst reads
+MAX_FIELD = 4000  # long PowerShell payloads are cut; 4000 keeps a scheduled task's full XML (its action is at the end)
 DROP_FIELDS = {"Message", "_record", "Hashes", "Keywords", "Level", "Opcode", "Task", "Version", "ProviderGuid", "@version"}
 
 

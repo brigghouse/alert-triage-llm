@@ -38,6 +38,16 @@ def _get(d: dict, dotted: str):
     return node
 
 
+def _first(d: dict, *keys: str) -> str | None:
+    """First non-empty value among several field names. Windows logs name the same thing differently
+    depending on the event (Sysmon `Image`, Security 4688 `NewProcessName`, 4697 `ServiceFileName`)."""
+    for key in keys:
+        value = d.get(key)
+        if value not in (None, "", "-"):
+            return str(value)
+    return None
+
+
 def from_wazuh(raw: dict) -> Alert:
     rule = raw.get("rule", {})
     win = _get(raw, "data.win.eventdata") or {}
@@ -47,10 +57,10 @@ def from_wazuh(raw: dict) -> Alert:
         rule=str(rule.get("description", "unknown rule")),
         technique=_first_technique(_get(rule, "mitre.id"), rule.get("description")),
         host=_get(raw, "agent.name"),
-        user=win.get("targetUserName") or win.get("user") or _get(raw, "data.srcuser"),
-        process=win.get("image") or win.get("newProcessName"),
+        user=_first(win, "targetUserName", "user", "subjectUserName") or _get(raw, "data.srcuser"),
+        process=_first(win, "image", "newProcessName", "sourceImage"),
         command_line=win.get("commandLine"),
-        parent_process=win.get("parentImage"),
+        parent_process=_first(win, "parentImage", "parentProcessName"),
         source_ip=win.get("ipAddress") or _get(raw, "data.srcip"),
         timestamp=raw.get("timestamp"),
         raw=raw,
@@ -58,7 +68,7 @@ def from_wazuh(raw: dict) -> Alert:
 
 
 def from_sigma(raw: dict) -> Alert:
-    """A Sigma match as emitted by soc-homelab's sigma_eval: {'rule': {...}, 'event': {...}}."""
+    """A Sigma match: {'rule': {...}, 'event': {...}} (soc-homelab's sigma_eval and data/eval_public.jsonl)."""
     rule = raw.get("rule", {})
     event = raw.get("event", {})
     return Alert(
@@ -66,13 +76,14 @@ def from_sigma(raw: dict) -> Alert:
         source="sigma",
         rule=str(rule.get("title", "unknown rule")),
         technique=_first_technique(rule.get("tags"), rule.get("title")),
-        host=event.get("Computer") or event.get("host"),
-        user=event.get("TargetUserName") or event.get("User") or event.get("SubjectUserName"),
-        process=event.get("Image") or event.get("SourceImage"),
-        command_line=event.get("CommandLine"),
-        parent_process=event.get("ParentImage"),
-        source_ip=event.get("IpAddress") or event.get("SourceIp"),
-        timestamp=event.get("UtcTime") or event.get("TimeCreated"),
+        # `host` in Windows Event Forwarding exports is the collector, so the event's own name comes first.
+        host=_first(event, "Computer", "Hostname", "host"),
+        user=_first(event, "TargetUserName", "User", "SubjectUserName", "SourceUser", "AccountName"),
+        process=_first(event, "Image", "SourceImage", "NewProcessName", "ServiceFileName", "ImagePath"),
+        command_line=_first(event, "CommandLine", "ServiceFileName", "ImagePath"),
+        parent_process=_first(event, "ParentImage", "ParentProcessName"),
+        source_ip=_first(event, "IpAddress", "SourceIp"),
+        timestamp=_first(event, "UtcTime", "TimeCreated", "@timestamp"),
         raw=raw,
     )
 
@@ -96,6 +107,8 @@ def from_ecs(raw: dict) -> Alert:
 
 def normalize(raw: dict) -> Alert:
     """Guess the format from its shape."""
+    if not isinstance(raw, dict):
+        raise ValueError("alert must be a JSON object")
     if "agent" in raw and isinstance(raw.get("rule"), dict) and "level" in raw["rule"]:
         return from_wazuh(raw)
     # ECS also has "rule" and "event", so it must be checked before Sigma; "@timestamp" is ECS-only.

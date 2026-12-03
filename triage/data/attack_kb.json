@@ -448,5 +448,68 @@
    "Look for new files or processes on the web server",
    "Patch the affected application"
   ]
+ },
+ {
+  "id": "T1543.003",
+  "name": "Windows service",
+  "tactic": "persistence",
+  "base_severity": "medium",
+  "keywords": [
+   "7045",
+   "4697",
+   "service was installed",
+   "sc create",
+   "new-service",
+   "servicefilename",
+   "imagepath"
+  ],
+  "benign_causes": [
+   "Software installs and updates (agents, drivers, Defender)",
+   "Per-user service instances created at logon",
+   "Server roles being added"
+  ],
+  "response": [
+   "Read the service binary path and account",
+   "Check who installed it and from which host",
+   "Look for a matching PsExec or remote service creation (svcctl) from another host"
+  ]
+ },
+ {
+  "id": "T1197",
+  "name": "BITS jobs",
+  "tactic": "defense-evasion",
+  "base_severity": "medium",
+  "keywords": [
+   "bitsadmin",
+   "/transfer",
+   "/addfile",
+   "start-bitstransfer"
+  ],
+  "benign_causes": [
+   "Windows Update and software updaters using BITS"
+  ],
+  "response": [
+   "Identify the URL and the destination file",
+   "Hash the file and check it against threat intelligence",
+   "List other BITS jobs on the host (bitsadmin /list /allusers)"
+  ]
+ },
+ {
+  "id": "T1069.001",
+  "name": "Local groups discovery",
+  "tactic": "discovery",
+  "base_severity": "low",
+  "keywords": [
+   "net localgroup",
+   "localgroup administrators",
+   "get-localgroupmember"
+  ],
+  "benign_causes": [
+   "Admins and inventory scripts checking local administrators"
+  ],
+  "response": [
+   "Check what the same process or session did next",
+   "Confirm the user's role"
+  ]
  }
 ]

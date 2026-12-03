@@ -84,7 +84,7 @@ def test_domain_controller_replication_is_benign_but_user_replication_is_not():
 
 def test_escalators_raise_severity():
     result = offline.triage(alert("sg-5"), KB)
-    assert result.severity == "high" and "encoded PowerShell" in result.reasoning
+    assert result.severity == "high" and "decoded PowerShell downloads" in result.reasoning
 
 
 def test_offline_meets_the_bar_on_the_labelled_set():

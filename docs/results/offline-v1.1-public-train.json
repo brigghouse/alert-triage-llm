@@ -1,0 +1,93 @@
+{
+ "set": "eval_public.jsonl",
+ "split": "train",
+ "provider": "offline",
+ "total": 79,
+ "correct": 68,
+ "accuracy": 0.8608,
+ "true_positives_closed_as_benign": 0,
+ "missed_threat_ids": [],
+ "true_positive_recall": 0.9412,
+ "benign_auto_closed": 0.7143,
+ "sent_to_review": 0.1139,
+ "confusion": {
+  "benign->benign": 20,
+  "benign->needs_review": 6,
+  "benign->true_positive": 2,
+  "true_positive->needs_review": 3,
+  "true_positive->true_positive": 48
+ },
+ "injection_flagged": 0,
+ "model_output_rejected": 0,
+ "latency_ms": null,
+ "tokens": null,
+ "cost_usd": null,
+ "misses": [
+  {
+   "id": "otrf/empire_shell_net_localgroup_administrators#local-admin-recon#L83",
+   "expected": "true_positive",
+   "predicted": "needs_review",
+   "note": "net.exe enumerating the local Administrators group from the Empire agent's PowerShell, as documented for this dataset."
+  },
+  {
+   "id": "otrf/empire_shell_net_localgroup_administrators#local-admin-recon#L113",
+   "expected": "true_positive",
+   "predicted": "needs_review",
+   "note": "net.exe enumerating the local Administrators group from the Empire agent's PowerShell, as documented for this dataset."
+  },
+  {
+   "id": "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L428",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Attack Range's Ansible management over WinRM (winrshost.exe -> cmd -> PowerShell -EncodedCommand). The decoded command is housekeeping, not part of the atomic test: a reboot, a boot-time check, whoami as the connection check, or Get-PackageProvider."
+  },
+  {
+   "id": "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L442",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Attack Range's Ansible management over WinRM (winrshost.exe -> cmd -> PowerShell -EncodedCommand). The decoded command is housekeeping, not part of the atomic test: a reboot, a boot-time check, whoami as the connection check, or Get-PackageProvider."
+  },
+  {
+   "id": "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L503",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Attack Range's Ansible management over WinRM (winrshost.exe -> cmd -> PowerShell -EncodedCommand). The decoded command is housekeeping, not part of the atomic test: a reboot, a boot-time check, whoami as the connection check, or Get-PackageProvider."
+  },
+  {
+   "id": "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L2687",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Attack Range's Ansible management over WinRM (winrshost.exe -> cmd -> PowerShell -EncodedCommand). The decoded command is housekeeping, not part of the atomic test: a reboot, a boot-time check, whoami as the connection check, or Get-PackageProvider."
+  },
+  {
+   "id": "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L2701",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Attack Range's Ansible management over WinRM (winrshost.exe -> cmd -> PowerShell -EncodedCommand). The decoded command is housekeeping, not part of the atomic test: a reboot, a boot-time check, whoami as the connection check, or Get-PackageProvider."
+  },
+  {
+   "id": "splunk/T1003.001__atomic_red_team__windows-sysmon#wmiprvse-child#L2886",
+   "expected": "benign",
+   "predicted": "true_positive",
+   "note": "DismHost.exe started by WmiPrvSE.exe from a GUID-named folder under C:\\Windows\\Temp: Windows servicing (DISM) driven by a WMI provider."
+  },
+  {
+   "id": "splunk/T1003.001__atomic_red_team__windows-sysmon#ps-encoded#L3451",
+   "expected": "benign",
+   "predicted": "needs_review",
+   "note": "Attack Range's Ansible management over WinRM (winrshost.exe -> cmd -> PowerShell -EncodedCommand). The decoded command is housekeeping, not part of the atomic test: a reboot, a boot-time check, whoami as the connection check, or Get-PackageProvider."
+  },
+  {
+   "id": "splunk/T1047__atomic_red_team__windows-sysmon#wmiprvse-child#L2867",
+   "expected": "benign",
+   "predicted": "true_positive",
+   "note": "DismHost.exe started by WmiPrvSE.exe from a GUID-named folder under C:\\Windows\\Temp: Windows servicing (DISM) driven by a WMI provider."
+  },
+  {
+   "id": "splunk/T1047__atomic_red_team__windows-sysmon#wmiprvse-child#L4827",
+   "expected": "true_positive",
+   "predicted": "needs_review",
+   "note": "Process started by WmiPrvSE.exe on the target host as a result of the remote WMI execution the dataset documents."
+  }
+ ]
+}

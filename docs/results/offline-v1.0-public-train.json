@@ -3,18 +3,18 @@
  "split": "train",
  "provider": "offline",
  "total": 79,
- "correct": 46,
- "accuracy": 0.5823,
+ "correct": 48,
+ "accuracy": 0.6076,
  "true_positives_closed_as_benign": 0,
  "missed_threat_ids": [],
- "true_positive_recall": 0.902,
+ "true_positive_recall": 0.9412,
  "benign_auto_closed": 0.0,
- "sent_to_review": 0.2658,
+ "sent_to_review": 0.2405,
  "confusion": {
   "benign->needs_review": 16,
   "benign->true_positive": 12,
-  "true_positive->needs_review": 5,
-  "true_positive->true_positive": 46
+  "true_positive->needs_review": 3,
+  "true_positive->true_positive": 48
  },
  "injection_flagged": 0,
  "model_output_rejected": 0,
@@ -41,12 +41,6 @@
    "note": "Scheduled task created by the simulated adversary: names and actions match the dataset's documented commands (MordorSchtask, MordorElevated, EventCacheManager, Atomic Red Team T1053.005 tasks)."
   },
   {
-   "id": "otrf/empire_schtasks_creation_standard_user#schtask-create#L334",
-   "expected": "true_positive",
-   "predicted": "needs_review",
-   "note": "Scheduled task created by the simulated adversary: names and actions match the dataset's documented commands (MordorSchtask, MordorElevated, EventCacheManager, Atomic Red Team T1053.005 tasks)."
-  },
-  {
    "id": "otrf/empire_schtasks_creation_execution_elevated_user#lsass-access#L22913",
    "expected": "benign",
    "predicted": "true_positive",
@@ -63,12 +57,6 @@
    "expected": "benign",
    "predicted": "needs_review",
    "note": "Built-in task under \\Microsoft\\Windows\\ (Windows Update, Update Orchestrator, Group Policy, .NET NGEN, Software Protection, Compatibility Appraiser) created or updated by the computer account. Background activity recorded alongside the attack and unrelated to it."
-  },
-  {
-   "id": "otrf/empire_schtasks_creation_execution_elevated_user#schtask-create#L181",
-   "expected": "true_positive",
-   "predicted": "needs_review",
-   "note": "Scheduled task created by the simulated adversary: names and actions match the dataset's documented commands (MordorSchtask, MordorElevated, EventCacheManager, Atomic Red Team T1053.005 tasks)."
   },
   {
    "id": "otrf/empire_schtasks_creation_execution_elevated_user#schtask-create#L3845",
