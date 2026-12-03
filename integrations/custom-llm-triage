@@ -1,0 +1,9 @@
+#!/bin/sh
+# Wazuh integratord launcher: runs custom-llm-triage.py with Wazuh's bundled Python.
+# Install both files in /var/ossec/integrations/, owned root:wazuh, mode 750.
+
+WAZUH_PATH="$(cd "$(dirname "$0")/.." && pwd -P)"
+PYTHON="${WAZUH_PATH}/framework/python/bin/python3"
+[ -x "$PYTHON" ] || PYTHON="$(command -v python3)"
+
+exec "$PYTHON" "$(dirname "$0")/custom-llm-triage.py" "$@"

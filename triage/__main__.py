@@ -2,7 +2,9 @@
 
 python -m triage run alerts.jsonl [--provider offline|anthropic|openai] [--out results.jsonl]
 python -m triage eval [--set data/eval_public.jsonl] [--split train|test] [--provider ...]
-                      [--min-accuracy 0.8] [--json report.json] [--markdown report.md] [--limit N]
+                      [--min-accuracy 0.8] [--json report.json] [--markdown report.md]
+                      [--limit N] [--max-seconds S]
+python -m triage serve [--host 127.0.0.1] [--port 8080]      # needs TRIAGE_API_KEY, see service.py
 """
 
 from __future__ import annotations
@@ -10,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from functools import partial
 from pathlib import Path
 
@@ -54,12 +57,22 @@ def cmd_eval(args) -> int:
     cases = load_set(Path(args.set), args.split)
     if args.limit:
         cases = cases[: args.limit]
+    planned = len(cases)
+    if args.max_seconds:
+        cases = _time_boxed(cases, args.max_seconds)
     report = evaluate(cases, make_triage(args.provider))
     title = f"{Path(args.set).name}" + (f" ({args.split} split)" if args.split else "")
-    md = f"## {title}, provider: {args.provider}\n\n{report.to_markdown()}\n"
+    scope = "" if report.total == planned else f"\n\nScored {report.total} of {planned} cases (time budget {args.max_seconds}s)."
+    md = f"## {title}, provider: {args.provider}\n\n{report.to_markdown()}{scope}\n"
     print(md)
     if args.json:
-        payload = {"set": Path(args.set).name, "split": args.split, "provider": args.provider, **report.to_dict()}
+        payload = {
+            "set": Path(args.set).name,
+            "split": args.split,
+            "provider": args.provider,
+            "planned": planned,
+            **report.to_dict(),
+        }
         Path(args.json).write_text(json.dumps(payload, indent=1) + "\n", encoding="utf-8")
     if args.markdown:
         Path(args.markdown).write_text(md, encoding="utf-8")
@@ -72,12 +85,25 @@ def cmd_eval(args) -> int:
     return 0
 
 
+def _time_boxed(cases: list[dict], seconds: float):
+    """Yield cases until the budget is spent, so a slow model still produces a (partial) report."""
+    deadline = time.monotonic() + seconds
+    for case in cases:
+        if time.monotonic() > deadline:
+            print("time budget spent, stopping early", file=sys.stderr)
+            return
+        yield case
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="triage", description="Triage security alerts with or without an LLM.")
     sub = parser.add_subparsers(dest="cmd", required=True)
     for name in ("run", "eval"):
         p = sub.add_parser(name)
         p.add_argument("--provider", choices=["offline", "anthropic", "openai"], default="offline")
+    srv = sub.add_parser("serve", help="HTTP service (POST /triage, POST /triage/batch)")
+    srv.add_argument("--host", default="127.0.0.1")
+    srv.add_argument("--port", type=int, default=8080)
     run = sub.choices["run"]
     run.add_argument("alerts", help="JSON Lines file, one Wazuh, Sigma or ECS alert per line")
     run.add_argument("--out")
@@ -88,7 +114,13 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--limit", type=int, help="score only the first N cases")
     ev.add_argument("--json", help="write the report as JSON")
     ev.add_argument("--markdown", help="write the report as Markdown")
+    ev.add_argument("--max-seconds", type=float, help="stop scoring new cases after this many seconds")
     args = parser.parse_args(argv)
+    if args.cmd == "serve":  # pragma: no cover - starts a server
+        from .service import serve
+
+        serve(args.host, args.port)
+        return 0
     return cmd_run(args) if args.cmd == "run" else cmd_eval(args)
 
 

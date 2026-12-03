@@ -144,7 +144,6 @@ def test_model_may_raise_severity():
         json.dumps(model_reply(verdict="definitely_bad")),  # invalid enum
         json.dumps(model_reply(confidence=7)),  # out of range
         json.dumps(model_reply(extra_field="x")),  # unknown key
-        json.dumps(model_reply(technique="lsass")),  # bad technique format
     ],
 )
 def test_bad_model_output_falls_back_to_offline(reply):
@@ -178,6 +177,10 @@ def test_openai_compatible_provider_sends_expected_request(monkeypatch):
     assert complete("sys", "usr").text == "{}"
     assert seen["url"] == "http://localhost:11434/v1/chat/completions"
     assert seen["body"]["temperature"] == 0 and seen["body"]["messages"][0]["role"] == "system"
+    assert seen["body"]["response_format"]["json_schema"]["schema"] == llm.RESPONSE_SCHEMA
+    monkeypatch.setenv("TRIAGE_RESPONSE_FORMAT", "json_object")
+    llm.openai_compatible_completion(base_url="http://x/v1", model="m")("s", "u")
+    assert seen["body"]["response_format"] == {"type": "json_object"}
 
 
 def test_anthropic_provider_sends_expected_request(monkeypatch):
@@ -264,3 +267,38 @@ def test_eval_report_aggregates_metrics():
 def test_reply_that_is_a_json_list_is_rejected():
     result = llm.triage(alert("sg-2"), KB, fake("[1, 2]"), provider="test")
     assert result.provider == "test->offline"
+
+
+def test_cli_eval_writes_reports_and_gates(tmp_path, capsys):
+    out_json, out_md = tmp_path / "r.json", tmp_path / "r.md"
+    public = str(DATA.parent / "eval_public.jsonl")
+    assert main(["eval", "--set", public, "--split", "test", "--json", str(out_json), "--markdown", str(out_md)]) == 0
+    report = json.loads(out_json.read_text())
+    assert report["split"] == "test" and report["planned"] == report["total"] and "## eval_public.jsonl" in out_md.read_text()
+    assert main(["eval", "--min-accuracy", "1.01"]) == 1
+    assert main(["eval", "--limit", "2", "--max-seconds", "60"]) == 0
+
+
+def test_cli_eval_fails_on_a_closed_threat(tmp_path, monkeypatch):
+    import triage.__main__ as cli
+
+    def closes_everything(alert):
+        return offline.triage(alert, KB).model_copy(update={"verdict": "benign"})
+
+    monkeypatch.setattr(cli, "make_triage", lambda provider: closes_everything)
+    assert main(["eval", "--limit", "3"]) == 1
+
+
+def test_cli_runs_the_llm_provider(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm, "openai_compatible_completion", lambda: lambda s, u: json.dumps(model_reply()))
+    src = tmp_path / "a.jsonl"
+    src.write_text(json.dumps(CASES["sg-2"]["alert"]) + "\n")
+    out = tmp_path / "o.jsonl"
+    assert main(["run", str(src), "--provider", "openai", "--out", str(out)]) == 0
+    assert json.loads(out.read_text())["provider"] == "openai"
+
+
+def test_non_attack_technique_from_the_model_is_dropped_not_fatal():
+    result = llm.triage(alert("sg-2"), KB, fake(model_reply(technique="mimikatz")), provider="test")
+    assert result.provider == "test" and result.technique is None
+    assert any("not an ATT&CK ID" in n for n in result.guardrail_notes)

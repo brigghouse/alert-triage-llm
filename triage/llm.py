@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -30,6 +31,7 @@ from pydantic import ValidationError
 from . import injection
 from .evaluate import Outcome
 from .knowledge import Technique, retrieve
+from .log import LOGGER
 from .models import SEVERITY_ORDER, Alert, TriageResult
 from .offline import NEVER_AUTO_BENIGN, Context
 from .offline import triage as offline_triage
@@ -61,6 +63,25 @@ Reply with ONE JSON object and nothing else, with exactly these keys:
   summary (one or two sentences), reasoning (the evidence you used), next_steps (1-8 short actions),
   confidence (0 to 1).
 Choose needs_review when the evidence does not support a clear verdict."""
+
+
+# JSON Schema for constrained decoding (OpenAI structured outputs; Ollama and llama.cpp turn it into a
+# grammar). Small models otherwise drop required keys. The pydantic model is still the real check.
+RESPONSE_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["alert_id", "verdict", "severity", "technique", "summary", "reasoning", "next_steps", "confidence"],
+    "properties": {
+        "alert_id": {"type": "string"},
+        "verdict": {"type": "string", "enum": ["true_positive", "benign", "needs_review"]},
+        "severity": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
+        "technique": {"type": ["string", "null"]},
+        "summary": {"type": "string"},
+        "reasoning": {"type": "string"},
+        "next_steps": {"type": "array", "items": {"type": "string"}},
+        "confidence": {"type": "number"},
+    },
+}
 
 
 def _cap(value: object) -> object:
@@ -157,8 +178,18 @@ def triage_with_metrics(
         parsed.pop("guardrail_notes", None)
         parsed["provider"] = provider
         parsed["alert_id"] = alert.id  # overwritten by the guardrails anyway; small models often omit it
-        result = apply_guardrails(TriageResult(**parsed), floor, alert)
+        technique_note = None
+        if isinstance(parsed.get("technique"), str) and not re.fullmatch(r"T\d{4}(\.\d{3})?", parsed["technique"]):
+            # Small models write tool names here ("mimikatz"). Drop the field rather than the whole
+            # answer; the rules' technique is used for every guardrail decision when this is null.
+            technique_note = f"model technique {parsed['technique'][:40]!r} is not an ATT&CK ID; ignored"
+            parsed["technique"] = None
+        result = TriageResult(**parsed)
+        if technique_note:
+            result = result.model_copy(update={"guardrail_notes": [technique_note]})
+        result = apply_guardrails(result, floor, alert)
     except (ValueError, ValidationError, httpx.HTTPError, KeyError, TypeError) as exc:
+        LOGGER.warning("model output rejected, using the rules", extra={"alert_id": alert.id, "error_type": type(exc).__name__})
         fallback = floor.model_copy(
             update={
                 "provider": f"{provider}->offline",
@@ -233,6 +264,13 @@ def openai_compatible_completion(
     key = os.environ.get("OPENAI_API_KEY", "not-needed-for-local")
     timeout = timeout or float(os.environ.get("TRIAGE_TIMEOUT", "120"))
     max_tokens = int(os.environ.get("TRIAGE_MAX_TOKENS", "600"))
+    if os.environ.get("TRIAGE_RESPONSE_FORMAT", "json_schema") == "json_schema":
+        response_format = {
+            "type": "json_schema",
+            "json_schema": {"name": "triage_result", "schema": RESPONSE_SCHEMA, "strict": True},
+        }
+    else:  # servers without structured-output support
+        response_format = {"type": "json_object"}
 
     def complete(system: str, user: str) -> ModelReply:
         resp = httpx.post(
@@ -242,7 +280,7 @@ def openai_compatible_completion(
                 "model": model,
                 "temperature": 0,
                 "max_tokens": max_tokens,
-                "response_format": {"type": "json_object"},
+                "response_format": response_format,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             },
             timeout=timeout,

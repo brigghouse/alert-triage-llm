@@ -1,0 +1,37 @@
+<!--
+  Rules for the JSON lines custom-llm-triage writes to /var/ossec/logs/llm-triage.json.
+  Add to /var/ossec/etc/rules/local_rules.xml. IDs 100500-100504 are in the local range; change
+  them if they clash with yours. Wazuh's built-in JSON decoder extracts the fields.
+  The group "llm_triage" is what the integration script checks to avoid triaging its own output.
+-->
+<group name="llm_triage,">
+  <rule id="100500" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^custom-llm-triage$</field>
+    <description>LLM triage result</description>
+  </rule>
+
+  <rule id="100501" level="12">
+    <if_sid>100500</if_sid>
+    <field name="llm_triage.verdict">^true_positive$</field>
+    <description>LLM triage: true positive ($(llm_triage.severity)) for alert $(llm_triage.wazuh_alert_id): $(llm_triage.summary)</description>
+  </rule>
+
+  <rule id="100502" level="8">
+    <if_sid>100500</if_sid>
+    <field name="llm_triage.verdict">^needs_review$</field>
+    <description>LLM triage: needs an analyst, alert $(llm_triage.wazuh_alert_id)</description>
+  </rule>
+
+  <rule id="100503" level="3">
+    <if_sid>100500</if_sid>
+    <field name="llm_triage.verdict">^benign$</field>
+    <description>LLM triage: benign, alert $(llm_triage.wazuh_alert_id)</description>
+  </rule>
+
+  <rule id="100504" level="10">
+    <if_sid>100500</if_sid>
+    <field name="llm_triage.status">^error$</field>
+    <description>LLM triage failed for alert $(llm_triage.wazuh_alert_id): $(llm_triage.error)</description>
+  </rule>
+</group>
