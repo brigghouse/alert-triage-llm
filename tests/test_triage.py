@@ -270,7 +270,7 @@ def test_reply_that_is_a_json_list_is_rejected():
 
 
 def test_cli_eval_writes_reports_and_gates(tmp_path, capsys):
-    out_json, out_md = tmp_path / "r.json", tmp_path / "r.md"
+    out_json, out_md = tmp_path / "reports" / "r.json", tmp_path / "reports" / "r.md"  # directory created
     public = str(DATA.parent / "eval_public.jsonl")
     assert main(["eval", "--set", public, "--split", "test", "--json", str(out_json), "--markdown", str(out_md)]) == 0
     report = json.loads(out_json.read_text())

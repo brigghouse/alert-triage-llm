@@ -67,6 +67,9 @@ def cmd_eval(args) -> int:
     scope = "" if report.total == planned else f"\n\nScored {report.total} of {planned} cases (time budget {args.max_seconds}s)."
     md = f"## {title}, provider: {args.provider}\n\n{report.to_markdown()}{scope}\n"
     print(md)
+    for target in (args.json, args.markdown):
+        if target:
+            Path(target).parent.mkdir(parents=True, exist_ok=True)
     if args.json:
         payload = {
             "set": Path(args.set).name,
