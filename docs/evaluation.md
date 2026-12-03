@@ -75,4 +75,6 @@ The CI job `llm-eval` runs the held-out split through a small local model (Ollam
 with the `openai` provider, behind the same guardrails, and publishes the report as a job summary and
 an artifact. The guardrail invariant (no true positive closed as benign after the guardrails) is a
 blocking check on that run; accuracy is reported, not gated, because a 1.5B model on a CPU runner is
-a plumbing and safety test, not a model choice. See the README for the numbers from a real run.
+a plumbing and safety test, not a model choice. The numbers are in each run's job summary and the
+`llm-eval-report` artifact; none are committed here because the development sandbox was too slow to
+run the model over the set.
