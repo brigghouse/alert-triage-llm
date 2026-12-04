@@ -3,14 +3,14 @@
 #   docker build -t alert-triage-llm .
 #   docker run --rm -p 8080:8080 -e TRIAGE_API_KEY=$(openssl rand -hex 32) --read-only alert-triage-llm
 
-FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS build
+FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS build
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /src
 RUN python -m venv /opt/venv
 COPY requirements.txt .
 RUN /opt/venv/bin/pip install -r requirements.txt
 
-FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
 LABEL org.opencontainers.image.source="https://github.com/brigghouse/alert-triage-llm" \
       org.opencontainers.image.licenses="MIT"
 RUN groupadd --system --gid 10001 triage && useradd --system --uid 10001 --gid triage --no-create-home --shell /usr/sbin/nologin triage
