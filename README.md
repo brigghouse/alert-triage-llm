@@ -64,6 +64,7 @@ flowchart LR
 
 Full method and the list of every rule change with its reason: **[docs/evaluation.md](docs/evaluation.md)**.
 Dataset sources, licences and labelling: **[data/PROVENANCE.md](data/PROVENANCE.md)**.
+Worked analyst review of two held-out WMI/service cases: **[docs/case-studies/public-wmi-review.md](docs/case-studies/public-wmi-review.md)**.
 
 ### Public set (real telemetry)
 

@@ -38,6 +38,8 @@ Brackets are 95% Wilson intervals; with 34 held-out cases they are wide.
 Reports: [`docs/results/`](results/) (`offline-v1.0-*` before, `offline-v1.1-*` after). Reproduce with
 `python -m triage eval --set data/eval_public.jsonl --split test`.
 
+For a case-by-case analyst workflow using two held-out review decisions, see [the public WMI case study](case-studies/public-wmi-review.md). It does not add samples to the score or claim a production incident disposition.
+
 The held-out score is higher than the train score. That is not a sign the rules are better than they
 look: 8 of the 13 held-out benign cases are service installs from one file, which the service rule
 (C4) handles, and the train split has more of the hard cases (Ansible's encoded PowerShell, DISM).
