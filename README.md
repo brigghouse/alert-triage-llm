@@ -42,7 +42,7 @@ flowchart LR
 1. **Normalise** every format into one `Alert`, reading the field names real Windows logs use.
 2. **Offline rules** (`triage/offline.py`) produce a deterministic verdict and severity. They decode
    encoded PowerShell, read scheduled-task XML, and know environment facts an alert does not carry
-   (domain controllers, admin accounts, scanners, deployment tools; `TRIAGE_CONTEXT`).
+   (domain controllers, admin accounts, scanners, deployment tools; `TRIAGE_CONTEXT`, configured as described in [the environment-context guide](docs/context.md)).
 3. **Retrieve** reference notes for the likely techniques from a 24-entry ATT&CK knowledge base
    (keyword retrieval, [ADR 0002](docs/adr/0002-keyword-retrieval-not-embeddings.md)).
 4. **The model** gets the alert as escaped JSON in tags, each field capped at 2000 characters.
