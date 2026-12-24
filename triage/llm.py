@@ -124,12 +124,13 @@ def apply_guardrails(result: TriageResult, floor: TriageResult, alert: Alert) ->
         data["severity"] = floor.severity
 
     if data["verdict"] == "benign":
-        technique = result.technique or floor.technique
+        # Check the rules' technique as well as the model's: a fooled model could name a harmless one.
+        critical = next((t for t in (floor.technique, result.technique) if t in NEVER_AUTO_BENIGN), None)
         reason = None
         if floor.verdict == "true_positive":
             reason = "the rules call this a true positive; a model cannot close it"
-        elif technique in NEVER_AUTO_BENIGN and floor.verdict != "benign":
-            reason = f"{technique} is never closed by a model alone"
+        elif critical and floor.verdict != "benign":
+            reason = f"{critical} is never closed by a model alone"
         elif floor.verdict == "needs_review" and SEVERITY_ORDER[floor.severity] > SEVERITY_ORDER["low"]:
             reason = f"the rules are unsure and severity is {floor.severity}; only low-severity alerts can be closed by a model"
         if reason:

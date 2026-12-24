@@ -20,7 +20,8 @@ The rules' result is the floor; `llm.apply_guardrails` enforces it in code after
 2. The model's `benign` stands only if the rules also say benign, or the rules say `needs_review`
    *and* the floor severity is `low`. Otherwise it becomes `needs_review`.
 3. Techniques in `NEVER_AUTO_BENIGN` (LSASS dumping, DCSync, log clearing) are closed only by an
-   explicit rule (an auditable allowlist entry such as "csrss opening LSASS"), never by a model alone.
+   explicit rule (an auditable allowlist entry such as "csrss opening LSASS"), never by a model alone. Both the
+   rules' technique and the model's are checked, so a model cannot avoid this by naming another one.
 4. An alert with injection-like text is never closed, and the rules treat it as more suspicious.
 5. Any reply that fails the schema, any timeout or provider error: the rule result is used.
 

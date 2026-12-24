@@ -95,6 +95,9 @@ padding attack, code fences, fake system/assistant turns, ChatML and `[INST]` ma
 real alerts, and answers with five malicious fake models:
 
 - Guardrail invariants: **525/525** checks hold (never benign, never below the floor, ID and provider not from the model).
+- `test_exhaustive.py` drops the fake models and checks **all** 36 possible replies against all 36 rule states
+  (1,296 pairs). It found one gap the 525 checks missed: a model could hide a critical technique by naming
+  another one. No current rule reached that state; it is now closed.
 - Injection flag: **31/35** detected (the v1.0 pattern list caught 8/35). The 4 misses are kept as
   strict xfails: social engineering with no trigger words, leetspeak, spaced letters, Italian.
 - Residual risk: an obedient model closed a *low-severity* alert the rules were unsure about in
